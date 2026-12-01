@@ -1,0 +1,12 @@
+# Runtime dependencies (used by Render: pip install -r requirements.txt)
+fastapi>=0.129.0
+uvicorn[standard]>=0.40.0
+pydantic>=2.0
+python-dotenv>=1.2.1
+langchain-core>=1.2.7
+langgraph>=1.0.7
+langsmith>=0.4.0
+# Default provider (Gemini, free key):
+langchain-google-genai>=4.0.0
+# To use OpenAI instead (LLM_PROVIDER=openai), also install:
+#   langchain-openai>=1.1.7
