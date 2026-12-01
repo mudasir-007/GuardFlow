@@ -1,0 +1,65 @@
+# Render Blueprint: backend API + React site + (optional) Streamlit app.
+# Push this repo to GitHub -> Render > New > Blueprint -> pick the repo.
+# Every later push to the connected branch auto-deploys.
+#
+# After the first deploy:
+#   1. Copy the backend's URL into VITE_API_URL (React) and API_URL (Streamlit).
+#   2. Copy the React site's URL into ALLOWED_ORIGINS (backend) - CORS is off until set.
+#   3. Redeploy the React site (VITE_API_URL is baked in at build time).
+# Delete the streamlit service below if you only want React.
+services:
+  - type: web
+    name: llm-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.3
+      - key: DEMO_MODE            # set to "false" once you've added a real key
+        value: "true"
+      - key: LLM_PROVIDER
+        value: google
+      - key: GOOGLE_API_KEY
+        sync: false               # enter in the Render dashboard
+      - key: LANGCHAIN_API_KEY
+        sync: false
+      - key: LANGCHAIN_PROJECT
+        value: production-llm-api
+      - key: API_KEY
+        generateValue: true       # Render creates a random key; read it in the dashboard
+      - key: ALLOWED_ORIGINS
+        sync: false               # the React site's URL
+      - key: CACHE_TTL_SECONDS
+        value: "3600"
+
+  - type: web
+    name: llm-ui-react
+    runtime: static
+    rootDir: frontend-react
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    autoDeploy: true
+    envVars:
+      - key: VITE_API_URL
+        sync: false               # the backend's URL, no trailing slash
+
+  - type: web
+    name: llm-ui-streamlit
+    runtime: python
+    plan: free
+    rootDir: frontend-streamlit
+    buildCommand: pip install -r requirements.txt
+    startCommand: streamlit run app.py --server.port $PORT --server.address 0.0.0.0 --server.headless true
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.3
+      - key: API_URL
+        sync: false               # the backend's URL
+      - key: API_KEY
+        sync: false               # same value as the backend's API_KEY
